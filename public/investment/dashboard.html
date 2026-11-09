@@ -49,6 +49,8 @@
               <h5>Ganhos Mensais: R$ {{ "{:.2f}".format(monthly_gains) }}</h5>
               <h5><i class="bi bi-dash"></i></h5>
               <h5>Ganhos Semanais: R$ {{ "{:.2f}".format(week_gains) }}</h5>
+              <h5><i class="bi bi-dash"></i></h5>
+              <h5 id="selected_gains">Ganhos Selecionados: R$ 0.00</h5>
             </div>
           </div>
           <div class="d-flex flex-row gap-2">
@@ -67,6 +69,7 @@
           <table class="table table-hover border">
             <thead>
               <tr>
+                <th scope="col"></th>
                 <th scope="col"></th>
                 <th scope="col">Nome</th>
                 <th scope="col">Tipo</th>
@@ -94,6 +97,9 @@
             <tbody>
               {% for investment in investments %}
                 <tr>
+                  <td>
+                    <input id="check_{{ investment.id }}" type="checkbox" onclick="recalculate()" />
+                  </td>
                   <td title="{{ investment.fk_source.name }}">
                     <img class="rounded" alt="logo" src="/assets/source_logos/{{ investment.fk_source.logo }}" style="width: 30px; height: 30px;" />
                   </td>
@@ -117,9 +123,9 @@
                   {% else %}
                     <td>N/A</td>
                   {% endif %}
-                  <td scope="invested">R$ {{ "{:.2f}".format(investment.invested) }}</td>
-                  <td scope="total">R$ {{ "{:.2f}".format(investment.total) }}</td>
-                  <td scope="week_change">R$ {{ "{:.2f}".format(investment.fk_change) }}</td>
+                  <td id="invested_{{ investment.id }}" scope="invested">R$ {{ "{:.2f}".format(investment.invested) }}</td>
+                  <td id="total_{{ investment.id }}" scope="total">R$ {{ "{:.2f}".format(investment.total) }}</td>
+                  <td id="change_{{ investment.id }}" scope="week_change">R$ {{ "{:.2f}".format(investment.fk_change) }}</td>
                   <td>
                     {% if investment.total > investment.invested %}
                       <span class="badge bg-success">Bom</span>
@@ -159,6 +165,7 @@
   <script src="/js/bootstrap.bundle.min.js"></script>
   <script src="/js/file-handler.js"></script>
   <script src="/js/table-order.js"></script>
+  <script src="/js/recalculate-selected-items.js"></script>
   <script>
     const tooltipTriggerList = document.querySelectorAll("[data-bs-toggle=\"tooltip\"]")
     const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
