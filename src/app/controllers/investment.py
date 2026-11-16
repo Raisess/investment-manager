@@ -325,7 +325,9 @@ class InvestmentController(Controller):
             id=change_item.get("id"),
             investment_id=change_item.get("investment_id"),
             change=change_item.get("change"),
+            description=change_item.get("description"),
             created_at=change_item.get("created_at"),
+            updated_at=change_item.get("created_at"),
           ))
 
     investment_repository.create_batch(investments)
