@@ -27,6 +27,13 @@
         </div>
       </nav>
     </header>
+    <div class="container pt-4">
+      <div id="weekUpdateAlert" class="alert alert-warning alert-dismissible fade show d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span id="weekUpdateAlertText">Lembrete: fazer a atualização final da semana no domingo.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+      </div>
+    </div>
     <main class="pt-5">
       <div class="container">
         <div class="d-flex flex-row justify-content-between">
@@ -169,5 +176,34 @@
   <script>
     const tooltipTriggerList = document.querySelectorAll("[data-bs-toggle=\"tooltip\"]")
     const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl))
+
+    const weekUpdateAlert = document.getElementById("weekUpdateAlert");
+    const weekUpdateAlertText = document.getElementById("weekUpdateAlertText");
+    const weekUpdateAlertStorageKey = "weekUpdateAlertHiddenAt";
+
+    function getLocalDate() {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return now.getFullYear() + "-" + month + "-" + day;
+    }
+
+    const today = getLocalDate();
+
+    if (new Date().getDay() === 0) {
+      weekUpdateAlertText.textContent = "Lembrete: fazer a atualização final da semana today (hoje).";
+    }
+
+    const hiddenAt = window.localStorage.getItem(weekUpdateAlertStorageKey);
+    if (hiddenAt && hiddenAt >= today) {
+      weekUpdateAlert.classList.remove("show");
+      weekUpdateAlert.classList.add("d-none");
+    } else if (hiddenAt) {
+      window.localStorage.removeItem(weekUpdateAlertStorageKey);
+    }
+
+    weekUpdateAlert.addEventListener("close.bs.alert", () => {
+      window.localStorage.setItem(weekUpdateAlertStorageKey, today);
+    });
   </script>
 </html>

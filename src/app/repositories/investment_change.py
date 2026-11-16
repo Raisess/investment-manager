@@ -39,6 +39,16 @@ class InvestmentChangeRepository(Repository):
     )
     return [InvestmentChangeRepository.__format(item) for item in results]
 
+  def find_one_by_id(self, id: str) -> InvestmentChangeModel:
+    results = self.__database.select(
+      table=self.__table,
+      limit=1,
+      where={
+        "id": id,
+      },
+    )
+    return InvestmentChangeRepository.__format(results[0]) if len(results) == 1 else None
+
   @staticmethod
   def __format(data: dict) -> InvestmentChangeModel:
     return InvestmentChangeModel(
@@ -46,4 +56,5 @@ class InvestmentChangeRepository(Repository):
       investment_id=data.get("investment_id"),
       created_at=str(data.get("created_at")),
       change=float(data.get("change")),
+      description=data.get("description"),
     )

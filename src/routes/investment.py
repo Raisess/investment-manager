@@ -46,3 +46,8 @@ def import_():
 @routes.get("/investment/export")
 def export():
   return controller.export()
+
+
+@routes.post("/investment/change/<id>/add_description")
+def add_description_to_change(id: str):
+  return controller.add_change_description(id)

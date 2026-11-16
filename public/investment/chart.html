@@ -37,10 +37,58 @@
         </div>
       </div>
     </main>
+
+    <div class="modal fade" id="descriptionModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form id="descriptionForm" method="post" action="">
+            <div class="modal-header">
+              <h5 class="modal-title">Adicionar descrição</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+              <p id="descriptionModalInfo" class="text-secondary mb-3"></p>
+              <div class="mb-3">
+                <label for="descriptionInput" class="form-label">Descrição*</label>
+                <textarea class="form-control" id="descriptionInput" name="description" rows="3" required></textarea>
+                <div class="form-text">Ex: aporte, saque, rebalanceamento.</div>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
   </body>
   <script src="/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
+    const descriptionModal = new bootstrap.Modal(document.getElementById("descriptionModal"));
+    const descriptionForm = document.getElementById("descriptionForm");
+    const descriptionInput = document.getElementById("descriptionInput");
+    const descriptionModalInfo = document.getElementById("descriptionModalInfo");
+
+    function openDescriptionModal(barChart, elements) {
+      const point = elements[0];
+      const dataset = barChart.data.datasets[point.datasetIndex];
+      const changeId = dataset.ids[point.index];
+
+      if (!changeId) {
+        return;
+      }
+
+      const label = barChart.data.labels[point.index];
+      const value = Number(dataset.data[point.index]).toFixed(2);
+
+      descriptionForm.action = "/investment/change/" + changeId + "/add_description";
+      descriptionModalInfo.textContent = dataset.label + " | " + label + " | R$ " + value;
+      descriptionInput.value = dataset.descriptions[point.index] || "";
+      descriptionModal.show();
+    }
+
     const doughnutChart = new Chart(document.getElementById("doughnutChart"), {
       type: "doughnut",
       data: {
@@ -68,14 +116,39 @@
     const barChart = new Chart(document.getElementById("barChart"), {
       type: "bar",
       data: {
-        labels: {{ bar.labels }},
-        datasets: {{ bar.datasets }},
+        labels: {{ bar.labels | tojson }},
+        datasets: {{ bar.datasets | tojson }},
       },
       options: {
         responsive: true,
+        onClick: (event, elements) => {
+          if (!elements.length) {
+            return;
+          }
+
+          openDescriptionModal(barChart, elements);
+        },
+        onHover: (event, elements) => {
+          if (event.native && event.native.target) {
+            event.native.target.style.cursor = elements.length ? "pointer" : "default";
+          }
+        },
         plugins: {
           legend: {
             position: "bottom",
+          },
+          tooltip: {
+            callbacks: {
+              afterBody: (items) => {
+                if (!items.length) {
+                  return [];
+                }
+
+                const dataset = barChart.data.datasets[items[0].datasetIndex];
+                const description = dataset.descriptions[items[0].dataIndex];
+                return description ? [description] : [];
+              }
+            }
           },
           title: {
             color: "#000000",

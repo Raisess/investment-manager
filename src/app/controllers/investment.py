@@ -17,9 +17,7 @@ from app.repositories import (
 
 class InvestmentController(Controller):
   def dashboard(self) -> str:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     # --- Setup parameters ---
 
@@ -70,9 +68,7 @@ class InvestmentController(Controller):
     })
 
   def chart(self, id: str) -> str:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     user_repository = UserRepository()
     user = user_repository.find_one({ "id": user_id })
@@ -94,9 +90,13 @@ class InvestmentController(Controller):
     doughnut_data = {}
     for investement in investements:
       filtered_changes_by_date = {}
+      filtered_changes_ids_by_date = {}
+      filtered_changes_descriptions_by_date = {}
       for investement_change in investement_changes:
         if investement_change.investment_id == investement.id:
           filtered_changes_by_date[investement_change.created_at] = round(investement_change.change, 2)
+          filtered_changes_ids_by_date[investement_change.created_at] = investement_change.id
+          filtered_changes_descriptions_by_date[investement_change.created_at] = investement_change.description or ""
 
       for label in bar_labels:
         if not filtered_changes_by_date.get(label):
@@ -106,6 +106,8 @@ class InvestmentController(Controller):
       bar_datasets.append({
         "label": investement.name,
         "data": list(filtered_changes_by_date.values()),
+        "ids": [filtered_changes_ids_by_date.get(label) for label in filtered_changes_by_date],
+        "descriptions": [filtered_changes_descriptions_by_date.get(label) for label in filtered_changes_by_date],
         "hidden": 0 if investement.id == id else 1,
         "backgroundColor": f"#{investement.fk_type.color}",
       })
@@ -138,9 +140,7 @@ class InvestmentController(Controller):
     })
 
   def create_view(self) -> str:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     user_repository = UserRepository()
     user = user_repository.find_one({ "id": user_id })
@@ -162,9 +162,7 @@ class InvestmentController(Controller):
     })
 
   def create(self) -> None:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     request = self.request()
     form = request.form()
@@ -185,9 +183,7 @@ class InvestmentController(Controller):
     return self.redirect("/investment/dashboard")
 
   def edit_view(self, id: str) -> str:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     user_repository = UserRepository()
     user = user_repository.find_one({ "id": user_id })
@@ -213,9 +209,7 @@ class InvestmentController(Controller):
     })
 
   def edit(self, id: str) -> None:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     request = self.request()
     form = request.form()
@@ -263,19 +257,40 @@ class InvestmentController(Controller):
     return self.redirect("/investment/dashboard")
 
   def delete(self, id: str) -> None:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     investment_repository = InvestmentRepository()
     investment_repository.remove_one(user_id, id)
 
     return self.redirect("/investment/dashboard")
 
+  def add_change_description(self, id: str) -> None:
+    user_id = self.__is_signed_in()
+
+    form = self.request().form()
+    description = form.get("description")
+    if not description:
+      raise Exception("Invalid description")
+
+    investment_change_repository = InvestmentChangeRepository()
+    investment_change = investment_change_repository.find_one_by_id(id)
+    if not investment_change:
+      raise Exception("Investment change not found")
+
+    investment_repository = InvestmentRepository()
+    investment = investment_repository.find_one(user_id, investment_change.investment_id)
+    if not investment:
+      raise Exception("Investment not found")
+
+    investment_change.updated_at = datetime.utcnow().isoformat()
+    investment_change.description = description
+
+    investment_change_repository.update(id, investment_change)
+
+    return self.redirect(f"/investment/chart/{investment.id}")
+
   def import_(self) -> None:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     form = self.request().form()
     data = form.get("data")
@@ -319,9 +334,7 @@ class InvestmentController(Controller):
     return self.redirect("/investment/dashboard")
 
   def export(self) -> None:
-    user_id = self.session().get("user_id")
-    if not user_id:
-      return self.redirect("/")
+    user_id = self.__is_signed_in()
 
     investment_repository = InvestmentRepository()
     investments = investment_repository.find(user_id)
@@ -354,3 +367,10 @@ class InvestmentController(Controller):
     start_of_month = now - timedelta(days=now.day) + timedelta(days=1)
     start_of_month_iso = start_of_month.date().isoformat()
     return start_of_month_iso
+
+  def __is_signed_in(self) -> str:
+    user_id = self.session().get("user_id")
+    if not user_id:
+      return self.redirect("/")
+
+    return user_id
