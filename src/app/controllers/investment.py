@@ -18,6 +18,8 @@ from app.repositories import (
 class InvestmentController(Controller):
   def dashboard(self) -> str:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     # --- Setup parameters ---
 
@@ -69,6 +71,8 @@ class InvestmentController(Controller):
 
   def chart(self, id: str) -> str:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     user_repository = UserRepository()
     user = user_repository.find_one({ "id": user_id })
@@ -141,6 +145,8 @@ class InvestmentController(Controller):
 
   def create_view(self) -> str:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     user_repository = UserRepository()
     user = user_repository.find_one({ "id": user_id })
@@ -163,6 +169,8 @@ class InvestmentController(Controller):
 
   def create(self) -> None:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     request = self.request()
     form = request.form()
@@ -184,6 +192,8 @@ class InvestmentController(Controller):
 
   def edit_view(self, id: str) -> str:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     user_repository = UserRepository()
     user = user_repository.find_one({ "id": user_id })
@@ -210,6 +220,8 @@ class InvestmentController(Controller):
 
   def edit(self, id: str) -> None:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     request = self.request()
     form = request.form()
@@ -258,6 +270,8 @@ class InvestmentController(Controller):
 
   def delete(self, id: str) -> None:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     investment_repository = InvestmentRepository()
     investment_repository.remove_one(user_id, id)
@@ -266,6 +280,8 @@ class InvestmentController(Controller):
 
   def add_change_description(self, id: str) -> None:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     form = self.request().form()
     description = form.get("description")
@@ -291,6 +307,8 @@ class InvestmentController(Controller):
 
   def import_(self) -> None:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     form = self.request().form()
     data = form.get("data")
@@ -337,6 +355,8 @@ class InvestmentController(Controller):
 
   def export(self) -> None:
     user_id = self.__is_signed_in()
+    if not user_id:
+      return self.redirect("/")
 
     investment_repository = InvestmentRepository()
     investments = investment_repository.find(user_id)
@@ -370,9 +390,9 @@ class InvestmentController(Controller):
     start_of_month_iso = start_of_month.date().isoformat()
     return start_of_month_iso
 
-  def __is_signed_in(self) -> str:
+  def __is_signed_in(self) -> str | None:
     user_id = self.session().get("user_id")
     if not user_id:
-      return self.redirect("/")
+      return None
 
     return user_id
