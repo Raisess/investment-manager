@@ -60,15 +60,18 @@
               <h5 id="selected_gains">Ganhos Selecionados: R$ 0.00</h5>
             </div>
           </div>
-          <div class="d-flex flex-row gap-2">
-            <div>
-              <label class="btn btn-primary">Importar <input style="display: none;" type="file" id="file" /></label>
-            </div>
-            <div>
-              <a href="/investment/export"><button class="btn btn-primary">Exportar</button></a>
-            </div>
-            <div>
-              <a href="/investment/create"><button class="btn btn-primary">Adicionar</button></a>
+          <div class="d-flex flex-column align-items-end gap-2">
+            <small class="text-muted">Atualização anterior: {{ previous_update_date }}</small>
+            <div class="d-flex flex-row gap-2">
+              <div>
+                <label class="btn btn-primary">Importar <input style="display: none;" type="file" id="file" /></label>
+              </div>
+              <div>
+                <a href="/investment/export"><button class="btn btn-primary">Exportar</button></a>
+              </div>
+              <div>
+                <a href="/investment/create"><button class="btn btn-primary">Adicionar</button></a>
+              </div>
             </div>
           </div>
         </div>

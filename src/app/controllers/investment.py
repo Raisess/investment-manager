@@ -56,6 +56,10 @@ class InvestmentController(Controller):
       page = max_page
 
     investments = investment_repository.find(user_id, start_of_week, page, limit, order_by)
+
+    investment_change_repository = InvestmentChangeRepository()
+    previous_update_date = investment_change_repository.find_previous_update_date(user.id)
+
     return self.render("/investment/dashboard", {
       "limit": limit,
       "page": page,
@@ -66,6 +70,7 @@ class InvestmentController(Controller):
       "total_gains": round((consolidated.get("total") or 0) - (consolidated.get("invested") or 0), 2),
       "monthly_gains": round(consolidated.get("monthly_gains") or 0, 2),
       "week_gains": round(consolidated.get("week_gains") or 0, 2),
+      "previous_update_date": previous_update_date or "N/A",
       "user": user,
     })
 
@@ -82,13 +87,9 @@ class InvestmentController(Controller):
     investements_ids = [investement.id for investement in investements]
 
     investement_change_repository = InvestmentChangeRepository()
-    # TODO: need to limit it to a limit that is visually good
     investement_changes = investement_change_repository.find(investements_ids)
 
-    bar_labels = []
-    for investement_change in investement_changes:
-      if investement_change.created_at not in bar_labels:
-        bar_labels.append(investement_change.created_at)
+    bar_labels = self.__weekly_labels(investements, investement_changes)
 
     bar_datasets = []
     doughnut_data = {}
@@ -98,15 +99,17 @@ class InvestmentController(Controller):
       filtered_changes_descriptions_by_date = {}
       for investement_change in investement_changes:
         if investement_change.investment_id == investement.id:
-          filtered_changes_by_date[investement_change.created_at] = round(investement_change.change, 2)
-          filtered_changes_ids_by_date[investement_change.created_at] = investement_change.id
-          filtered_changes_descriptions_by_date[investement_change.created_at] = investement_change.description or ""
+          week = self.__week_start(investement_change.created_at)
+          if not week:
+            continue
 
-      for label in bar_labels:
-        if not filtered_changes_by_date.get(label):
-          filtered_changes_by_date[label] = 0
+          filtered_changes_by_date[week] = round(investement_change.change, 2)
+          filtered_changes_ids_by_date[week] = investement_change.id
+          filtered_changes_descriptions_by_date[week] = investement_change.description or ""
 
-      filtered_changes_by_date = dict(sorted(filtered_changes_by_date.items()))
+      filtered_changes_by_date = {
+        label: filtered_changes_by_date.get(label, 0) for label in bar_labels
+      }
       bar_datasets.append({
         "label": investement.name,
         "data": list(filtered_changes_by_date.values()),
@@ -376,6 +379,46 @@ class InvestmentController(Controller):
 
     date = datetime.now().strftime("%Y-%m-%d")
     return self.download(f"report_{date}.json", json.dumps(dicts))
+
+  def __week_start(self, created_at: str | None) -> str | None:
+    if not created_at:
+      return None
+
+    date_part = str(created_at).replace("T", " ")[:10]
+    date = datetime.strptime(date_part, "%Y-%m-%d").date()
+    return (date - timedelta(days=date.weekday())).isoformat()
+
+  def __weekly_labels(self, investments: list[InvestmentModel], changes: list[InvestmentChangeModel]) -> list[str]:
+    weeks = [self.__week_start(change.created_at) for change in changes]
+    weeks += [self.__week_start(investment.created_at) for investment in investments]
+    weeks = [week for week in weeks if week]
+    if not weeks:
+      return []
+
+    first_week = datetime.strptime(min(weeks), "%Y-%m-%d").date()
+    last_week = max(weeks)
+    current_week = self.__week_start(datetime.utcnow().isoformat())
+    if current_week and current_week > last_week:
+      last_week = current_week
+    last_week = datetime.strptime(last_week, "%Y-%m-%d").date()
+
+    # @NOTE: crop the axis to the last 3 months so it stays readable
+    now = datetime.utcnow()
+    cutoff_month = now.month - 3
+    cutoff_year = now.year
+    while cutoff_month <= 0:
+      cutoff_month += 12
+      cutoff_year -= 1
+    cutoff = now.replace(year=cutoff_year, month=cutoff_month, day=1).date()
+    first_week = max(first_week, cutoff - timedelta(days=cutoff.weekday()))
+
+    labels = []
+    week = first_week
+    while week <= last_week:
+      labels.append(week.isoformat())
+      week += timedelta(days=7)
+
+    return labels
 
   def __start_of_week(self) -> str:
     now = datetime.utcnow()

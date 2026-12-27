@@ -31,6 +31,24 @@ class InvestmentChangeRepository(Repository):
     )
     return InvestmentChangeRepository.__format(results[0]) if len(results) == 1 else None
 
+  # @NOTE: one change row exists per investment per week, hence the DISTINCT date
+  def find_previous_update_date(self, user_id: str) -> str | None:
+    results = self.__database.query(
+      """
+        SELECT DISTINCT substr(replace(main_table.created_at, 'T', ' '), 1, 10) AS created_at
+        FROM investment_changes AS main_table
+          INNER JOIN investments AS fk_investment ON fk_investment.id = main_table.investment_id
+        WHERE fk_investment.user_id = :user_id
+        ORDER BY created_at DESC
+        LIMIT 1 OFFSET 1
+      """,
+      { "user_id": user_id },
+    )
+    if not results:
+      return None
+
+    return str(results[0].get("created_at"))
+
   def find(self, investment_ids: list[str]) -> list[InvestmentChangeModel]:
     results = self.__database.select(
       table=self.__table,
