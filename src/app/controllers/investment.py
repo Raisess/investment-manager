@@ -395,21 +395,16 @@ class InvestmentController(Controller):
     if not weeks:
       return []
 
+    now = datetime.utcnow()
     first_week = datetime.strptime(min(weeks), "%Y-%m-%d").date()
     last_week = max(weeks)
-    current_week = self.__week_start(datetime.utcnow().isoformat())
+    current_week = self.__week_start(now.isoformat())
     if current_week and current_week > last_week:
       last_week = current_week
     last_week = datetime.strptime(last_week, "%Y-%m-%d").date()
 
-    # @NOTE: crop the axis to the last 3 months so it stays readable
-    now = datetime.utcnow()
-    cutoff_month = now.month - 3
-    cutoff_year = now.year
-    while cutoff_month <= 0:
-      cutoff_month += 12
-      cutoff_year -= 1
-    cutoff = now.replace(year=cutoff_year, month=cutoff_month, day=1).date()
+    # @NOTE: crop the axis to the last 3 months (13 weeks), aligned to a week start
+    cutoff = (now - timedelta(days=91)).date()
     first_week = max(first_week, cutoff - timedelta(days=cutoff.weekday()))
 
     labels = []
