@@ -5,3 +5,4 @@ venv/
 .venv/
 .env
 sqlite.db
+TODO.md
